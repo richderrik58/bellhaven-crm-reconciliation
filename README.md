@@ -46,7 +46,8 @@ in the same town, "New Carlisle, OH" vs "Carlisle, PA".
 | Wrong parent or no parent, **no** billing hold | Re-parent the existing account |
 | Wrong parent, revenue history **and** open AR | Leave the old account untouched, create a new one under Bellhaven, set `chow_current_account` on the old one |
 | Several accounts at one address | Keep one survivor; set `duplicate_of_account` + `Inactive` on the rest and move their contacts to the survivor |
-| On the website, not in the CRM | Create an account under Bellhaven |
+| On the website, not in the CRM | Create an account under Bellhaven, with the website's administrator as its contact |
+| Website administrator is not a contact on the account | Add them. If the CRM lists a different Administrator, mark that person inactive. Other roles are never touched. |
 | Under Bellhaven in the CRM, not on the website | See "Judgment calls" |
 
 ### The billing SOP
@@ -65,6 +66,7 @@ of writing**, against a fresh read of the account, in case AR appeared in betwee
 - **7** duplicates: Monroe (x2), Kettering (x2), Port Clinton, Erie, Owosso.
 - **4** new accounts: Batavia, Carlisle, Union Square, Amberly Manor.
 - **2** flagged Needs Review: Alliance and Coldwater.
+- **9** administrator updates on existing accounts: five had no Administrator contact; four (Lima, Sycamore Ridge, Saline, Wooster) listed someone the website no longer does. The six new accounts get their administrator in the same approval.
 - **1** low-confidence item I rejected: Ashtabula's PO Box.
 
 The website directory says 34 communities but there are 35. Bellhaven Meadows of
@@ -94,8 +96,11 @@ directory would miss it. The pipeline reports that mismatch on every run.
   as long as it is one of them.
 - **Duplicate with open AR.** If a losing duplicate had revenue and open AR, it would
   be flagged `Needs Review` instead of made `Inactive`. None did.
-- **Contacts.** The website lists an administrator per community. I used it as
-  matching evidence only. Updating contacts from it is the obvious next step.
+- **Contacts.** The website lists one administrator per community, so that is the
+  only role I update. When the CRM's Administrator is a different person I mark them
+  inactive, not deleted, at medium confidence: the website shows they were replaced
+  but not where they went. Directors of Nursing, billing coordinators and others are
+  left alone because the website says nothing about them.
 
 ## Built to run daily
 
@@ -121,7 +126,6 @@ longer true are withdrawn from the queue automatically.
 ## What I would do next
 
 - Move the queue from SQLite to a shared database so several reviewers can use it.
-- Contact updates from the website's administrator field.
 - Alert (Slack or email) when the daily run finds something new.
 - Run the same pipeline for other operators by adding a scraper per website.
 

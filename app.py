@@ -25,6 +25,7 @@ KIND_LABELS = {
     "duplicate_needs_review": "Possible duplicate with open AR",
     "create_account": "On the website, missing from the CRM",
     "flag_stale": "Under Bellhaven in the CRM, not on the website",
+    "contact_update": "Administrator on the website is not a CRM contact",
     "address_review": "Low confidence",
 }
 

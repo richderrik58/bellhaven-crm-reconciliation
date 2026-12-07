@@ -42,3 +42,7 @@ class CRM:
 
     def update_contact(self, contact_id: str, fields: dict) -> dict:
         return self._call("PATCH", f"/contacts/{contact_id}", json=fields)
+
+    def create_contact(self, fields: dict) -> dict:
+        d = self._call("POST", "/contacts", json=fields)
+        return d.get("data", d)

@@ -45,6 +45,9 @@ def apply_proposal(db, crm, proposal: dict) -> list[dict]:
             if action.get("save_as"):
                 saved[action["save_as"]] = created["account_id"]
             steps.append({"op": "create_account", "account_id": created["account_id"], "sent": fields})
+        elif action["op"] == "create_contact":
+            created = crm.create_contact(fields)
+            steps.append({"op": "create_contact", "contact_id": created.get("contact_id"), "sent": fields})
         elif action["op"] == "update_contact":
             crm.update_contact(action["contact_id"], fields)
             steps.append({"op": "update_contact", "contact_id": action["contact_id"], "sent": fields})

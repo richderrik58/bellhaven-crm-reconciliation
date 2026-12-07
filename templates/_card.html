@@ -18,7 +18,7 @@
   <b>Evidence</b><ul class="ev">{% for e in p.evidence %}<li>{{ e }}</li>{% endfor %}</ul>
 
   <details {{ 'open' if decided }}><summary>Exactly what {{ 'was' if decided else 'will be' }} sent to the CRM ({{ p.actions|length }} call{{ '' if p.actions|length == 1 else 's' }})</summary>
-  {% for a in p.actions %}<pre>{% if a.op == 'create_account' %}POST /accounts{% elif a.op == 'update_account' %}PATCH /accounts/{{ a.account_id }}{% else %}PATCH /contacts/{{ a.contact_id }}  ({{ a.label }}){% endif %}
+  {% for a in p.actions %}<pre>{% if a.op == 'create_account' %}POST /accounts{% elif a.op == 'update_account' %}PATCH /accounts/{{ a.account_id }}{% elif a.op == 'create_contact' %}POST /contacts  ({{ a.label }}){% else %}PATCH /contacts/{{ a.contact_id }}  ({{ a.label }}){% endif %}
 {{ a.fields|tojson(indent=1) }}</pre>{% endfor %}</details>
 
   {% if decided %}

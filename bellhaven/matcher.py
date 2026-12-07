@@ -134,7 +134,7 @@ def build_proposals(locations: list[dict], accounts: list[dict], contacts: list[
             add("create_account", f'Create account: {loc["name"]}',
                 "This community is on the Bellhaven website but no CRM account exists at its address.",
                 [web_line, "No CRM account shares this street address or phone number in this city."] + ruled_out,
-                [{"op": "create_account", "fields": fields}],
+                [{"op": "create_account", "fields": fields, "save_as": "new_id"}] + _admin_for_new_account(loc),
                 [loc["slug"]], {"create": loc["slug"]}, location=loc, crm=lookalikes,
                 confidence="high" if not lookalikes else "medium")
             continue
@@ -188,7 +188,8 @@ def build_proposals(locations: list[dict], accounts: list[dict], contacts: list[
                 [{"op": "create_account", "fields": fields, "save_as": "new_id"},
                  {"op": "update_account", "account_id": survivor["account_id"],
                   "fields": {"chow_current_account": "$new_id"},
-                  "expect": {"chow_current_account": "", "parent_id": survivor["parent_id"]}}],
+                  "expect": {"chow_current_account": "", "parent_id": survivor["parent_id"]}}]
+                + _admin_for_new_account(loc),
                 [survivor["account_id"]], {"chow_new": loc["slug"]}, location=loc, crm=[survivor])
         elif wrong_parent:
             # ---------- no billing constraint -> move the existing account
@@ -213,6 +214,10 @@ def build_proposals(locations: list[dict], accounts: list[dict], contacts: list[
         else:
             add("confident_match", f'Match, no change: {loc["name"]}', "Linked to the right account under the right parent. Nothing to change.",
                 evidence, [], [survivor["account_id"]], {"ok": loc["slug"]}, location=loc, crm=[survivor])
+
+        # ---------- contacts: is the administrator named on the website a contact on this account?
+        if not new_account_pending:
+            _contact_proposal(add, loc, survivor, by_account.get(survivor["account_id"], []), web_line)
 
         # billing address is a PO Box: show it, but recommend leaving it alone
         if nz.is_po_box(survivor["billing_street"]) and not wrong_parent:
@@ -296,6 +301,51 @@ def build_proposals(locations: list[dict], accounts: list[dict], contacts: list[
                 [{"op": "update_account", "account_id": a["account_id"], "fields": fields, "expect": {"status": "Active", "parent_id": pid}}],
                 [a["account_id"]], {"status": "Needs Review"}, crm=[a], confidence="medium")
     return proposals
+
+
+ADMIN_TITLE = "Administrator"
+
+
+def _admin_for_new_account(loc: dict) -> list[dict]:
+    """A brand-new account starts with the website's administrator as its contact."""
+    if not loc.get("administrator"):
+        return []
+    return [{"op": "create_contact", "label": loc["administrator"],
+             "fields": {"account_id": "$new_id", "name": loc["administrator"], "title": ADMIN_TITLE}}]
+
+
+def _contact_proposal(add, loc: dict, account: dict, contacts: list[dict], web_line: str) -> None:
+    """The website names one administrator per community. If that person is not an
+    active contact on the account, propose adding them. If the CRM lists a DIFFERENT
+    active Administrator, that person has been replaced, so mark them inactive.
+    Other roles (Director of Nursing, Billing Coordinator...) are never touched:
+    the website says nothing about them."""
+    admin = loc.get("administrator")
+    if not admin or any(c["name"] == admin and c["is_active"] for c in contacts):
+        return
+    listed = ", ".join(f'{c["name"]} ({c["title"]})' for c in contacts if c["is_active"]) or "none"
+    evidence = [web_line, f"Website administrator: {admin}", f"Active CRM contacts on {account['name']} ({account['account_id']}): {listed}"]
+    actions = []
+    for c in contacts:  # a different person currently holds the Administrator title
+        if c["is_active"] and c["title"] == ADMIN_TITLE and c["name"] != admin:
+            actions.append({"op": "update_contact", "contact_id": c["contact_id"], "label": f'{c["name"]} -> inactive',
+                            "fields": {"is_active": False}})
+    former = next((c for c in contacts if c["name"] == admin and not c["is_active"]), None)
+    if former:
+        actions.append({"op": "update_contact", "contact_id": former["contact_id"], "label": f"{admin} -> active again",
+                        "fields": {"is_active": True}})
+    else:
+        actions.append({"op": "create_contact", "label": admin,
+                        "fields": {"account_id": account["account_id"], "name": admin, "title": ADMIN_TITLE}})
+    replaced = [a["label"].split(" -> ")[0] for a in actions if a["fields"].get("is_active") is False]
+    if replaced:
+        summary = (f'The website lists {admin} as administrator. The CRM still lists {", ".join(replaced)} as Administrator. '
+                   f'Add {admin} and mark {", ".join(replaced)} inactive so reps stop contacting the wrong person.')
+    else:
+        summary = f"The website lists {admin} as administrator, and the account has no Administrator contact. Add {admin}."
+    add("contact_update", f'Administrator: {loc["name"]}', summary, evidence, actions,
+        [account["account_id"]], {"administrator": admin}, confidence="medium" if replaced else "high",
+        location=loc, crm=[account])
 
 
 def _lineage(a: dict) -> int:

@@ -9,6 +9,10 @@ import unittest
 
 from bellhaven import apply, config, matcher, normalize as nz, store
 
+# Every test uses a throwaway database. Tests must never touch the real review queue.
+config.DATA_DIR = type(config.DATA_DIR)(tempfile.mkdtemp())
+config.DB_PATH = config.DATA_DIR / "review.db"
+
 PARENT = {"account_id": "P1", "name": config.PARENT_NAME}
 OTHER = "Cedar Trail Communities (Parent Account)"
 
@@ -26,9 +30,9 @@ def parent_rows():
     return [acct("P1", config.PARENT_NAME, "", "", "", "", parent=""), acct("P2", OTHER, "", "", "", "", parent="")]
 
 
-def loc(name="Bellhaven of Tiffin", street="45 St Lawrence Dr", city="Tiffin", state="OH", zip_="44883", phone="(111) 111-1111"):
+def loc(name="Bellhaven of Tiffin", street="45 St Lawrence Dr", city="Tiffin", state="OH", zip_="44883", phone="(111) 111-1111", admin=""):
     return dict(slug=name.lower().replace(" ", "-"), url="http://x/" + name, name=name, street=street, city=city, state=state,
-                zip=zip_, care_offerings=["Short-Term Rehabilitation & Nursing"], administrator="A Person", phone=phone)
+                zip=zip_, care_offerings=["Short-Term Rehabilitation & Nursing"], administrator=admin, phone=phone)
 
 
 def kinds(proposals):
@@ -55,6 +59,10 @@ class FakeCRM:
     def update_contact(self, cid, fields):
         self.calls.append(("PATCH-contact", cid, fields))
 
+    def create_contact(self, fields):
+        self.calls.append(("POST-contact", fields["account_id"], fields))
+        return {"contact_id": "C-NEW", **fields}
+
 
 class Normalising(unittest.TestCase):
     def test_street_abbreviations(self):
@@ -78,7 +86,7 @@ class BillingSOP(unittest.TestCase):
         accounts = parent_rows() + [acct("A1", "Bellhaven of Tiffin", "45 St Lawrence Dr", parent="P2", rev=84000, ar=12400)]
         p = [x for x in matcher.build_proposals([loc()], accounts, []) if x["kind"] != "confident_match"]
         self.assertEqual(kinds(p), ["chow_new_account"])
-        create, link = p[0]["actions"]
+        create, link = p[0]["actions"][:2]
         self.assertEqual(create["op"], "create_account")
         self.assertEqual(create["fields"]["parent_id"], "P1")
         self.assertEqual(link["fields"], {"chow_current_account": "$new_id"})   # the ONLY change to the old account
@@ -122,6 +130,43 @@ class Matching(unittest.TestCase):
         p = matcher.build_proposals([], accounts, [])
         self.assertEqual(p[0]["actions"][0]["fields"]["status"], "Needs Review")
         self.assertNotIn("parent_id", p[0]["actions"][0]["fields"])
+
+
+def contact(cid, aid, name, title="Administrator", active=True):
+    return dict(contact_id=cid, account_id=aid, name=name, title=title, is_active=active)
+
+
+class Contacts(unittest.TestCase):
+    def setUp(self):
+        self.accounts = parent_rows() + [acct("A1", "Bellhaven of Tiffin", "45 St Lawrence Dr")]
+
+    def _contact_actions(self, contacts):
+        p = [x for x in matcher.build_proposals([loc(admin="Walt Osei")], self.accounts, contacts) if x["kind"] == "contact_update"]
+        return p[0]["actions"] if p else None
+
+    def test_administrator_already_a_contact_means_no_proposal(self):
+        self.assertIsNone(self._contact_actions([contact("C1", "A1", "Walt Osei")]))
+
+    def test_missing_administrator_is_added(self):
+        actions = self._contact_actions([contact("C1", "A1", "Pat Nurse", "Director of Nursing")])
+        self.assertEqual([a["op"] for a in actions], ["create_contact"])           # the nurse is left alone
+        self.assertEqual(actions[0]["fields"], {"account_id": "A1", "name": "Walt Osei", "title": "Administrator"})
+
+    def test_replaced_administrator_is_made_inactive(self):
+        actions = self._contact_actions([contact("C1", "A1", "Old Admin")])
+        self.assertEqual(actions[0], {"op": "update_contact", "contact_id": "C1", "label": "Old Admin -> inactive", "fields": {"is_active": False}})
+        self.assertEqual(actions[1]["op"], "create_contact")
+
+    def test_new_account_gets_its_administrator(self):
+        p = matcher.build_proposals([loc(admin="Walt Osei")], parent_rows(), [])
+        create, add_contact = p[0]["actions"]
+        self.assertEqual(add_contact["fields"]["account_id"], "$new_id")
+        crm = FakeCRM(parent_rows())
+        config.DB_PATH = type(config.DATA_DIR)(tempfile.mkdtemp()) / "review.db"
+        db = store.connect(); store.save_run(db, p, 1, 2)
+        apply.apply_proposal(db, crm, store.list_by_status(db, "pending")[0])
+        self.assertEqual([c[0] for c in crm.calls], ["POST", "POST-contact"])
+        self.assertEqual(crm.calls[1][1], crm.calls[0][1])                          # contact attached to the new account
 
 
 class RerunSafety(unittest.TestCase):
