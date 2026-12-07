@@ -1,0 +1,38 @@
+# Runs the reconciliation every morning. It only READS the website and the CRM and
+# refreshes the review queue. It never writes to the CRM: writes happen when a
+# person approves a proposal in the review app.
+name: Bellhaven daily reconciliation
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC = 6:00 AM Eastern (7:00 AM during daylight time)
+  workflow_dispatch: {}      # allows a manual run from the Actions tab
+
+concurrency:
+  group: bellhaven-reconcile  # never let two runs overlap
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      # The review queue (data/review.db) is what remembers past decisions, so it
+      # has to survive between runs. In production this would be a shared database;
+      # here it is restored from and saved back to the workflow cache.
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: review-db-${{ github.run_id }}
+          restore-keys: review-db-
+
+      - run: python -m unittest discover tests
+      - run: python -m bellhaven.pipeline
+        env:
+          CRM_TOKEN: ${{ secrets.CRM_TOKEN }}

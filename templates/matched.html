@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<p class="mute">These website locations are already linked to the right account under the right parent. No change is proposed. Shown so a reviewer can spot-check the matching.</p>
+<div class="card"><table><tr><th>Website location</th><th>CRM account</th><th>Why it matches</th></tr>
+{% for p in items %}<tr><td><a href="{{ p.website.url }}" target="_blank">{{ p.website.name }}</a><br><span class="mute">{{ p.website.street }}, {{ p.website.city }}, {{ p.website.state }} {{ p.website.zip }}</span></td>
+<td>{{ p.crm[0].name }}<br><span class="mute">{{ p.crm[0].account_id }} · {{ p.crm[0].billing_street }}</span></td><td>{{ p.evidence[2] }}</td></tr>{% endfor %}
+</table></div>{% endblock %}

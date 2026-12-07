@@ -1,0 +1,35 @@
+<div class="card" id="{{ p.key }}">
+  <h3>{{ p.title }} <span class="tag {{ p.confidence }}">{{ p.confidence }} confidence</span>
+  {% if p.recommend == 'reject' %}<span class="tag reject">recommend: reject</span>{% endif %}</h3>
+  <div>{{ p.summary }}</div>
+
+  <table><tr><th></th><th>Name</th><th>Address</th><th>Care type</th><th>Phone</th><th>Parent</th><th>Revenue</th><th>Open AR</th><th>Status</th></tr>
+  {% if p.website %}<tr><th>Website</th><td><a href="{{ p.website.url }}" target="_blank">{{ p.website.name }}</a></td>
+    <td>{{ p.website.street }}, {{ p.website.city }}, {{ p.website.state }} {{ p.website.zip }}</td>
+    <td>{{ p.website.care_offerings|join(', ') }}</td><td>{{ p.website.phone }}</td><td colspan="4" class="mute">Administrator: {{ p.website.administrator }}</td></tr>{% endif %}
+  {% for a in p.crm %}<tr><th>CRM {{ a.account_id[-6:] }}</th>
+    <td class="{{ 'diff' if p.website and a.name != p.website.name }}">{{ a.name }}</td>
+    <td>{{ a.billing_street }}, {{ a.billing_city }}, {{ a.billing_state }} <span class="{{ 'diff' if p.website and a.billing_zip != p.website.zip }}">{{ a.billing_zip }}</span></td>
+    <td>{{ a.care_type }}</td><td>{{ a.phone }}</td>
+    <td class="{{ 'diff' if 'Bellhaven' not in a.parent_name }}">{{ a.parent_name or 'none' }}</td>
+    <td>${{ '{:,.0f}'.format(a.lifetime_revenue) }}</td><td class="{{ 'diff' if a.outstanding_ar > 0 }}">${{ '{:,.0f}'.format(a.outstanding_ar) }}</td><td>{{ a.status }}</td></tr>{% endfor %}
+  </table>
+
+  <b>Evidence</b><ul class="ev">{% for e in p.evidence %}<li>{{ e }}</li>{% endfor %}</ul>
+
+  <details {{ 'open' if decided }}><summary>Exactly what {{ 'was' if decided else 'will be' }} sent to the CRM ({{ p.actions|length }} call{{ '' if p.actions|length == 1 else 's' }})</summary>
+  {% for a in p.actions %}<pre>{% if a.op == 'create_account' %}POST /accounts{% elif a.op == 'update_account' %}PATCH /accounts/{{ a.account_id }}{% else %}PATCH /contacts/{{ a.contact_id }}  ({{ a.label }}){% endif %}
+{{ a.fields|tojson(indent=1) }}</pre>{% endfor %}</details>
+
+  {% if decided %}
+    <p><b>{{ p.status|upper }}</b> <span class="mute">{{ p.decided_at }}{% if p.reviewer_note %} · note: {{ p.reviewer_note }}{% endif %}</span></p>
+    {% if p.result and p.result.error %}<div class="flash warn">{{ p.result.error }}</div>{% endif %}
+    {% if p.result and p.result.steps %}<details><summary>CRM response</summary><pre>{{ p.result.steps|tojson(indent=1) }}</pre></details>{% endif %}
+  {% endif %}
+  {% if not decided or p.status == 'failed' %}
+  <form class="act" method="post" action="/decide/{{ p.key }}">
+    <input type="text" name="note" placeholder="Reviewer note (optional)">
+    <button class="ok" name="decision" value="approve">Approve and write to CRM</button>
+    <button class="no" name="decision" value="reject">Reject</button>
+  </form>{% endif %}
+</div>

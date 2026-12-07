@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}
+{% if not items %}<div class="card">No decisions yet.</div>{% endif %}
+{% for p in items %}{% set decided = true %}{% include "_card.html" %}{% endfor %}
+{% endblock %}
