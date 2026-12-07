@@ -94,6 +94,11 @@ directory would miss it. The pipeline reports that mismatch on every run.
 - **Care type.** "Short-Term Rehabilitation & Nursing" maps to Skilled Nursing and
   "Memory Support" to Memory Care. A community with two offerings keeps its CRM value
   as long as it is one of them.
+- **Same address, different care type.** A campus can have separate units (for
+  example assisted living and skilled nursing) at one address. So two accounts at one
+  address are only treated as duplicates when their care type is the same. If it
+  differs, the extra account is flagged `Needs Review` instead of retired. All seven
+  duplicates found here share a care type with their survivor.
 - **Duplicate with open AR.** If a losing duplicate had revenue and open AR, it would
   be flagged `Needs Review` instead of made `Inactive`. None did.
 - **Contacts.** The website lists one administrator per community, so that is the

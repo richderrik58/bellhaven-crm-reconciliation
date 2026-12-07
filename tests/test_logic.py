@@ -118,6 +118,15 @@ class Matching(unittest.TestCase):
         self.assertEqual(dup["actions"][0]["fields"]["duplicate_of_account"], "A1")
         self.assertEqual(dup["actions"][0]["fields"]["status"], "Inactive")
 
+    def test_same_address_different_care_type_is_not_auto_retired(self):
+        accounts = parent_rows() + [acct("A1", "Bellhaven of Tiffin", "45 St Lawrence Dr", phone="(111) 111-1111"),
+                                    acct("A2", "Bellhaven of Tiffin Assisted Living", "45 St Lawrence Dr", care_type="Assisted Living")]
+        p = matcher.build_proposals([loc()], accounts, [])
+        self.assertNotIn("mark_duplicate", kinds(p))
+        flagged = [x for x in p if x["kind"] == "duplicate_needs_review"][0]
+        self.assertEqual(flagged["actions"][0]["fields"]["status"], "Needs Review")
+        self.assertNotIn("duplicate_of_account", flagged["actions"][0]["fields"])
+
     def test_not_on_website_and_sold_with_ar_links_to_new_owner(self):
         accounts = parent_rows() + [acct("A1", "Bellhaven of Sandusky", "2715 Columbus Ave", city="Sandusky", rev=130000, ar=5200),
                                     acct("A2", "Millstone Care of Sandusky", "2715 Columbus Ave", city="Sandusky", parent="P2")]

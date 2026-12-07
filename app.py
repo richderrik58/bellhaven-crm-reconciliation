@@ -22,7 +22,7 @@ KIND_LABELS = {
     "reparent": "Wrong parent: move under Bellhaven",
     "update_fields": "Outdated name or details",
     "mark_duplicate": "Duplicate accounts",
-    "duplicate_needs_review": "Possible duplicate with open AR",
+    "duplicate_needs_review": "Same address, needs a person to decide",
     "create_account": "On the website, missing from the CRM",
     "flag_stale": "Under Bellhaven in the CRM, not on the website",
     "contact_update": "Administrator on the website is not a CRM contact",

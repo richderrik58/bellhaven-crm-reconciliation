@@ -233,7 +233,17 @@ def build_proposals(locations: list[dict], accounts: list[dict], contacts: list[
         for dup, dsig in losers:
             if new_account_pending:
                 continue  # the survivor will be a brand-new account; the next daily run links duplicates to it
-            if should_preserve_for_billing(dup):
+            if dup["care_type"] and survivor["care_type"] and dup["care_type"] != survivor["care_type"]:
+                # Same address but a different care type may be a separate unit on one campus
+                # (for example assisted living and skilled nursing), not a duplicate. A person decides.
+                fields = {"status": "Needs Review",
+                          "note": f"{today}: shares an address with {survivor['account_id']} ({loc['name']}) but has a different care type "
+                                  f"({dup['care_type']} vs {survivor['care_type']}). Could be a separate unit on the same campus or a duplicate."}
+                kind, title = "duplicate_needs_review", f'Same address, different care type: {dup["name"]}'
+                summary = ("Another account sits at this address with a different care type. It may be a separate unit on the same campus, "
+                           "so it is flagged for review instead of being retired as a duplicate.")
+                moves = []
+            elif should_preserve_for_billing(dup):
                 fields = {"status": "Needs Review",
                           "note": f"{today}: looks like a duplicate of {survivor['account_id']} ({loc['name']}) but has revenue and open AR. Billing to confirm before it is retired."}
                 kind, title = "duplicate_needs_review", f'Possible duplicate with open AR: {dup["name"]}'
