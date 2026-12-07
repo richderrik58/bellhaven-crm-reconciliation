@@ -5,11 +5,16 @@ rejects it. Approve -> the change is written to the CRM through the API.
 Reject -> nothing is written, and the finding is never proposed again.
 """
 from flask import Flask, redirect, render_template, request, url_for, flash
-from bellhaven import apply, pipeline, store
+from bellhaven import apply, config, pipeline, store
 from bellhaven.crm import CRM
 
 app = Flask(__name__)
 app.secret_key = "local-review-app"
+
+
+@app.context_processor
+def _links():
+    return {"crm_url": config.crm_browser_url()}
 
 KIND_LABELS = {
     "chow_new_account": "Change of ownership: billing hold, new account",

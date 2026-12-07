@@ -20,7 +20,7 @@ button{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--li
 <header><h1>Bellhaven CRM review</h1>
 <nav><a href="/" class="{{ 'on' if tab=='queue' }}">To review ({{ counts.pending }})</a>
 <a href="/matched" class="{{ 'on' if tab=='matched' }}">Matched, no change ({{ counts.matched }})</a>
-<a href="/history" class="{{ 'on' if tab=='history' }}">Decided ({{ counts.decided }})</a></nav>
+<a href="/history" class="{{ 'on' if tab=='history' }}">Decided ({{ counts.decided }})</a>{% if crm_url %}<a href="{{ crm_url }}" target="_blank">Open CRM browser ↗</a>{% endif %}</nav>
 <div class="run">{% if run %}Last run {{ run.ran_at }} · {{ run.locations }} locations · {{ run.accounts }} accounts{% else %}Never run{% endif %}
 <form method="post" action="/run"><button>Run pipeline now</button></form></div></header>
 <main>{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}

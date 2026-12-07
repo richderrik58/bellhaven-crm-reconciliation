@@ -7,7 +7,7 @@
   {% if p.website %}<tr><th>Website</th><td><a href="{{ p.website.url }}" target="_blank">{{ p.website.name }}</a></td>
     <td>{{ p.website.street }}, {{ p.website.city }}, {{ p.website.state }} {{ p.website.zip }}</td>
     <td>{{ p.website.care_offerings|join(', ') }}</td><td>{{ p.website.phone }}</td><td colspan="4" class="mute">Administrator: {{ p.website.administrator }}</td></tr>{% endif %}
-  {% for a in p.crm %}<tr><th>CRM {{ a.account_id[-6:] }}</th>
+  {% for a in p.crm %}<tr><th>{% if crm_url %}<a href="{{ crm_url }}/{{ a.account_id }}" target="_blank">CRM {{ a.account_id[-6:] }}</a>{% else %}CRM {{ a.account_id[-6:] }}{% endif %}</th>
     <td class="{{ 'diff' if p.website and a.name != p.website.name }}">{{ a.name }}</td>
     <td>{{ a.billing_street }}, {{ a.billing_city }}, {{ a.billing_state }} <span class="{{ 'diff' if p.website and a.billing_zip != p.website.zip }}">{{ a.billing_zip }}</span></td>
     <td>{{ a.care_type }}</td><td>{{ a.phone }}</td>

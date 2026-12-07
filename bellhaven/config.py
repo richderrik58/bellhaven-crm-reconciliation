@@ -46,3 +46,15 @@ def load_token() -> str:
     if not token:
         raise SystemExit("Set CRM_TOKEN in the environment or in a .env file.")
     return token
+
+
+def crm_browser_url() -> str:
+    """Optional link to the read-only CRM browser, so the review app can link each account to it.
+    It contains the personal token, so it lives in .env (CRM_BROWSER_URL), never in the code."""
+    url = os.environ.get("CRM_BROWSER_URL", "")
+    env_file = ROOT / ".env"
+    if not url and env_file.exists():
+        for line in env_file.read_text().splitlines():
+            if line.startswith("CRM_BROWSER_URL="):
+                url = line.split("=", 1)[1].strip()
+    return url.rstrip("/")
