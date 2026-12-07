@@ -375,4 +375,6 @@ def _loser_reason(dup, dsig, survivor, ssig, pid) -> str:
         return f'the survivor is already under Bellhaven; this copy is under {dup["parent_name"] or "no parent"}.'
     if (ssig["phone"] or ssig["administrator"]) and not (dsig["phone"] or dsig["administrator"]):
         return "the survivor matches the website's phone/administrator; this copy does not."
-    return "tie-break only (see note above)."
+    return ("nothing in the data separates the copies (no revenue, no contacts, no phone match on any of them). "
+            f"The survivor was picked by lineage: {survivor['parent_name'] or 'no parent'} is the operator Bellhaven absorbed "
+            "most completely per the website's About page. Judgment call, hence medium confidence.")
